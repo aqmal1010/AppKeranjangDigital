@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id" x-data="{ darkMode: false, sidebar: true, preview: null }" 
+      x-bind:class="darkMode ? 'dark' : ''">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Tambah Produk - Kasirku</title>
+
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Alpine JS -->
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+
+    <!-- AOS -->
+    <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css"/>
+</head>
+
+<body class="bg-gray-100 dark:bg-gray-900 flex">
+
+    <!-- SIDEBAR -->
+    <aside class="bg-white dark:bg-gray-800 h-screen p-5 shadow-lg transition-all"
+           x-bind:class="sidebar ? 'w-64' : 'w-20'">
+
+        <div class="flex justify-between items-center">
+            <h1 class="font-bold dark:text-white text-lg" x-show="sidebar">Kasirku Admin</h1>
+            <button @click="sidebar = !sidebar" class="dark:text-white">☰</button>
+        </div>
+
+        <nav class="mt-6 space-y-3">
+            <a href="../dashboard.html" class="block p-3 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 dark:text-white">📊 Dashboard</a>
+            <a href="index.html" class="block p-3 bg-blue-200 dark:bg-blue-600 dark:text-white rounded-lg">📦 Produk</a>
+            <a href="../kategori/index.html" class="block p-3 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700">🗂 Kategori</a>
+            <a href="../pengguna/index.html" class="block p-3 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700">👥 Pengguna</a>
+            <a href="../pesanan/index.html" class="block p-3 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700">🧾 Pesanan</a>
+            <a href="../laporan/index.html" class="block p-3 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700">📈 Laporan</a>
+        </nav>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 p-6">
+
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold dark:text-white">Tambah Produk</h2>
+
+            <button @click="darkMode = !darkMode"
+                    class="px-4 py-2 bg-gray-800 dark:bg-gray-200 text-white dark:text-black rounded-lg">
+                🌙 Mode
+            </button>
+        </div>
+
+        <!-- FORM -->
+        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-xl max-w-3xl mx-auto"
+             data-aos="fade-up">
+
+            <form id="formTambah" enctype="multipart/form-data">
+
+                <div class="mb-4">
+                    <label class="dark:text-white font-semibold">Nama Produk</label>
+                    <input type="text" id="nama_produk"
+                           class="w-full p-3 border rounded-lg dark:bg-gray-700 dark:text-white">
+                </div>
+
+                <div class="mb-4">
+                    <label class="dark:text-white font-semibold">Kategori</label>
+                    <select id="kategori" 
+                            class="w-full p-3 border rounded-lg dark:bg-gray-700 dark:text-white">
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label class="dark:text-white font-semibold">Harga</label>
+                    <input type="number" id="harga"
+                           class="w-full p-3 border rounded-lg dark:bg-gray-700 dark:text-white">
+                </div>
+
+                <div class="mb-4">
+                    <label class="dark:text-white font-semibold">Stok</label>
+                    <input type="number" id="stok"
+                           class="w-full p-3 border rounded-lg dark:bg-gray-700 dark:text-white">
+                </div>
+
+                <div class="mb-4">
+                    <label class="dark:text-white font-semibold">Gambar</label>
+                    <input type="file" id="gambar" accept="image/*"
+                           @change="preview = URL.createObjectURL($event.target.files[0])"
+                           class="w-full p-2 border rounded-lg dark:bg-gray-700 dark:text-white">
+                </div>
+
+                <template x-if="preview">
+                    <img :src="preview" class="w-40 h-40 object-cover rounded-lg mb-4 shadow-lg">
+                </template>
+
+                <button type="button" onclick="simpanProduk()"
+                        class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold shadow-lg">
+                    Simpan Produk
+                </button>
+
+            </form>
+
+        </div>
+    </main>
+
+    <!-- AOS -->
+    <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+    <script>AOS.init();</script>
+
+    <!-- LOAD KATEGORI -->
+    <script src="../../public/js/utils.js"></script>
+    <script>
+        const SITE_ROOT = (() => {
+            const m = window.location.pathname.match(/^\/([^\/]+)\//);
+            return m ? `/${m[1]}` : '';
+        })();
+
+        // Auth guard (redirect if not admin)
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = Storage.getUser();
+            if (!user || user.role !== 'admin') {
+                window.location.href = `${SITE_ROOT}/public/login.html`;
+                return;
+            }
+
+            await loadKategori();
+        });
+
+        async function loadKategori() {
+            try {
+                const res = await fetch(`${SITE_ROOT}/api/kategori`, { credentials: 'same-origin' });
+                const data = await res.json();
+                const list = Array.isArray(data) ? data : (data.data || data);
+                let html = "";
+
+                list.forEach(k => {
+                    html += `<option value="${k.id_kategori}">${k.nama_kategori}</option>`;
+                });
+
+                document.getElementById("kategori").innerHTML = html;
+            } catch (e) {
+                console.error('Failed to load kategori', e);
+            }
+        }
+
+        // SAVE PRODUCT
+        async function simpanProduk() {
+            let form = new FormData();
+            form.append("nama_produk", document.getElementById("nama_produk").value);
+            form.append("id_kategori", document.getElementById("kategori").value);
+            form.append("harga", document.getElementById("harga").value);
+            form.append("stok", document.getElementById("stok").value);
+            if (document.getElementById("gambar").files[0]) {
+                form.append("gambar", document.getElementById("gambar").files[0]);
+            }
+
+            try {
+                const res = await fetch(`${SITE_ROOT}/api/produk`, {
+                    method: 'POST',
+                    body: form,
+                    credentials: 'same-origin'
+                });
+                const result = await res.json().catch(() => null);
+                alert('Produk berhasil ditambahkan!');
+                window.location.href = 'index.html';
+            } catch (e) {
+                console.error('Error menambahkan produk', e);
+                alert('Gagal menambahkan produk');
+            }
+        }
+    </script>
+
+</body>
+</html>

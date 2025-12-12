@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar - Keranjangku</title>
+    <link rel="stylesheet" href="./css/style.css">
+    <style>
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 1rem;
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            max-width: 450px;
+            width: 100%;
+            animation: slideIn 0.5s ease;
+        }
+
+        .auth-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 1.5rem;
+            text-align: center;
+        }
+
+        .auth-header h1 {
+            font-size: 1.75rem;
+            margin-bottom: 0.5rem;
+            color: white;
+        }
+
+        .auth-header p {
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 0;
+        }
+
+        .auth-body {
+            padding: 2rem 1.5rem;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .form-group label {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-control {
+            border: 2px solid #e0e0e0;
+            padding: 0.85rem 1rem;
+            font-size: 1rem;
+        }
+
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn-register {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            width: 100%;
+            padding: 0.85rem;
+            font-weight: 600;
+            font-size: 1rem;
+            margin-top: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-register:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .auth-footer {
+            text-align: center;
+            padding: 1.5rem;
+            background-color: #f8f9fa;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .auth-footer p {
+            margin-bottom: 0;
+            color: #666;
+        }
+
+        .auth-footer a {
+            color: #667eea;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .auth-footer a:hover {
+            text-decoration: underline;
+        }
+
+        .error-message {
+            background-color: #fee2e2;
+            color: #991b1b;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        .success-message {
+            background-color: #d1fae5;
+            color: #047857;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .success-message.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner-border {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(102, 126, 234, 0.3);
+            border-radius: 50%;
+            border-top-color: #667eea;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .form-check {
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .form-text {
+            font-size: 0.85rem;
+            color: #999;
+            margin-top: 0.5rem;
+        }
+
+        .password-strength {
+            height: 4px;
+            background-color: #e0e0e0;
+            border-radius: 2px;
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+
+        .password-strength-bar {
+            height: 100%;
+            width: 0%;
+            transition: all 0.3s ease;
+        }
+
+        .password-strength-weak { background-color: #ef4444; width: 33%; }
+        .password-strength-fair { background-color: #f59e0b; width: 66%; }
+        .password-strength-strong { background-color: #10b981; width: 100%; }
+
+        @media (max-width: 480px) {
+            .auth-card {
+                margin: 1rem;
+            }
+
+            .auth-header {
+                padding: 1.5rem 1rem;
+            }
+
+            .auth-header h1 {
+                font-size: 1.5rem;
+            }
+
+            .auth-body {
+                padding: 1.5rem 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>🛒 Keranjangku</h1>
+                <p>Buat akun baru</p>
+            </div>
+
+            <div class="auth-body">
+                <div class="success-message" id="successMessage"></div>
+                <div class="error-message" id="errorMessage"></div>
+
+                <form id="registerForm">
+                    <div class="form-group">
+                        <label for="nama">Nama Lengkap</label>
+                        <input type="text" class="form-control" id="nama" name="nama" 
+                               placeholder="Nama lengkap Anda" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" class="form-control" id="email" name="email" 
+                               placeholder="nama@email.com" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" 
+                               placeholder="Minimal 6 karakter" required>
+                        <div class="password-strength">
+                            <div class="password-strength-bar" id="passwordStrengthBar"></div>
+                        </div>
+                        <p class="form-text" id="passwordStrengthText">Password minimal 6 karakter</p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password_confirm">Konfirmasi Password</label>
+                        <input type="password" class="form-control" id="password_confirm" 
+                               name="password_confirm" placeholder="Ulangi password" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="role">Daftar sebagai</label>
+                        <select id="role" name="role" class="form-control">
+                            <option value="pelanggan" selected>Pelanggan</option>
+                            <option value="kasir">Kasir</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="terms" required>
+                        <label class="form-check-label" for="terms">
+                            Saya setuju dengan <a href="#" style="color: #667eea;">syarat dan ketentuan</a>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-register btn-primary">
+                        <span class="register-text">Daftar</span>
+                        <span class="loading" id="loadingSpinner">
+                            <span class="spinner-border"></span>
+                        </span>
+                    </button>
+                </form>
+            </div>
+
+            <div class="auth-footer">
+                <p>Sudah punya akun? <a href="login.html">Masuk di sini</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="./js/utils.js"></script>
+    <script>
+        // Password strength indicator
+        document.getElementById('password').addEventListener('input', (e) => {
+            const password = e.target.value;
+            const strengthBar = document.getElementById('passwordStrengthBar');
+            const strengthText = document.getElementById('passwordStrengthText');
+
+            let strength = 0;
+            let text = '';
+
+            if (password.length >= 6) strength++;
+            if (/[a-z]/.test(password) && /[A-Z]/.test(password)) strength++;
+            if (/\d/.test(password)) strength++;
+
+            if (strength === 1) {
+                strengthBar.className = 'password-strength-bar password-strength-weak';
+                text = 'Password lemah';
+            } else if (strength === 2) {
+                strengthBar.className = 'password-strength-bar password-strength-fair';
+                text = 'Password sedang';
+            } else if (strength >= 3) {
+                strengthBar.className = 'password-strength-bar password-strength-strong';
+                text = 'Password kuat';
+            } else {
+                strengthBar.className = 'password-strength-bar';
+                text = 'Password minimal 6 karakter';
+            }
+
+            strengthText.textContent = text;
+        });
+
+        // Register form submit
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const nama = document.getElementById('nama').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const password_confirm = document.getElementById('password_confirm').value;
+            const errorMessage = document.getElementById('errorMessage');
+            const successMessage = document.getElementById('successMessage');
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            const registerText = document.querySelector('.register-text');
+
+            // Clear messages
+            errorMessage.classList.remove('show');
+            successMessage.classList.remove('show');
+
+            // Validation
+            if (!Validator.email(email)) {
+                errorMessage.textContent = 'Email tidak valid';
+                errorMessage.classList.add('show');
+                return;
+            }
+
+            if (password.length < 6) {
+                errorMessage.textContent = 'Password minimal 6 karakter';
+                errorMessage.classList.add('show');
+                return;
+            }
+
+            if (password !== password_confirm) {
+                errorMessage.textContent = 'Password tidak cocok';
+                errorMessage.classList.add('show');
+                return;
+            }
+
+            // Show loading
+            loadingSpinner.classList.add('show');
+            registerText.style.display = 'none';
+
+            try {
+                const role = document.getElementById('role').value;
+
+                const response = await API.register({
+                    nama,
+                    email,
+                    password,
+                    password_confirm,
+                    role
+                });
+
+                if (!response.status) {
+                    errorMessage.textContent = response.message;
+                    errorMessage.classList.add('show');
+                    loadingSpinner.classList.remove('show');
+                    registerText.style.display = 'inline';
+                    return;
+                }
+
+                // Show success message
+                successMessage.textContent = 'Registrasi berhasil! Mengarahkan ke login...';
+                successMessage.classList.add('show');
+                document.getElementById('registerForm').reset();
+
+                // Redirect to login
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 2000);
+            } catch (error) {
+                errorMessage.textContent = 'Terjadi kesalahan. Silakan coba lagi.';
+                errorMessage.classList.add('show');
+                loadingSpinner.classList.remove('show');
+                registerText.style.display = 'inline';
+            }
+        });
+
+        // Check if already logged in
+        if (Storage.isLoggedIn()) {
+            const user = Storage.getUser();
+            const role = user.role;
+            if (role === 'admin' || role === 'kasir') {
+                window.location.href = '../admin/dashboard.html';
+            } else {
+                window.location.href = 'dashboard.html';
+            }
+        }
+    </script>
+</body>
+</html>

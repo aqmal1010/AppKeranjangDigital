@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>Tambah Pesanan (POS)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        .animate-pop {
+            animation: pop 0.25s ease;
+        }
+        @keyframes pop {
+            from { transform: scale(0.9); opacity: 0; }
+            to   { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 dark:bg-gray-900 p-6">
+
+<div class="max-w-6xl mx-auto grid md:grid-cols-3 gap-6">
+
+    <!-- Kiri: Daftar Produk -->
+    <div class="col-span-2 bg-white dark:bg-gray-800 p-6 rounded-xl shadow-xl">
+        
+        <h1 class="text-2xl font-bold dark:text-white mb-4">Tambah Pesanan</h1>
+
+        <!-- Search -->
+        <input id="search" class="w-full px-4 py-2 mb-4 rounded-lg border dark:border-gray-700 dark:bg-gray-900 dark:text-white" placeholder="Cari produk...">
+
+        <!-- Produk Grid -->
+        <div id="produkList" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+
+            <!-- Contoh produk -->
+            <div onclick="addItem('Es Teh Manis', 5000)" 
+                 class="cursor-pointer bg-gray-100 dark:bg-gray-700 p-4 rounded-lg shadow hover:scale-105 transition animate-pop">
+                <p class="font-bold dark:text-white">Es Teh Manis</p>
+                <p class="text-sm text-gray-600 dark:text-gray-300">Rp 5.000</p>
+            </div>
+
+            <div onclick="addItem('Roti Bakar Coklat', 12000)" 
+                 class="cursor-pointer bg-gray-100 dark:bg-gray-700 p-4 rounded-lg shadow hover:scale-105 transition animate-pop">
+                <p class="font-bold dark:text-white">Roti Bakar Coklat</p>
+                <p class="text-sm text-gray-600 dark:text-gray-300">Rp 12.000</p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Kanan: Keranjang -->
+    <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-xl">
+
+        <h2 class="text-xl font-bold dark:text-white mb-4">Keranjang</h2>
+
+        <div id="cart" class="space-y-4"></div>
+
+        <hr class="my-4 border-gray-300 dark:border-gray-600">
+
+        <p class="text-xl font-bold dark:text-white">Total: <span id="total">Rp 0</span></p>
+
+        <button class="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg">
+            Simpan Pesanan
+        </button>
+    </div>
+
+</div>
+
+
+<script>
+let total = 0;
+
+function addItem(name, price){
+    const cart = document.getElementById("cart");
+
+    let item = document.createElement("div");
+    item.className = "flex justify-between dark:text-white bg-gray-100 dark:bg-gray-700 p-3 rounded-lg animate-pop";
+    item.innerHTML = `
+        <span>${name}</span>
+        <span>Rp ${price.toLocaleString()}</span>
+    `;
+
+    cart.appendChild(item);
+    total += price;
+    document.getElementById("total").innerText = "Rp " + total.toLocaleString();
+}
+</script>
+
+</body>
+</html>

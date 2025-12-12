@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Keranjangku</title>
+    <link rel="stylesheet" href="./css/style.css">
+    <style>
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 1rem;
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            max-width: 450px;
+            width: 100%;
+            animation: slideIn 0.5s ease;
+        }
+
+        .auth-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 1.5rem;
+            text-align: center;
+        }
+
+        .auth-header h1 {
+            font-size: 1.75rem;
+            margin-bottom: 0.5rem;
+            color: white;
+        }
+
+        .auth-header p {
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 0;
+        }
+
+        .auth-body {
+            padding: 2rem 1.5rem;
+        }
+
+        .form-group label {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-control {
+            border: 2px solid #e0e0e0;
+            padding: 0.85rem 1rem;
+            font-size: 1rem;
+        }
+
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn-login {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            width: 100%;
+            padding: 0.85rem;
+            font-weight: 600;
+            font-size: 1rem;
+            margin-top: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .forgot-password {
+            text-align: right;
+            margin-top: 0.5rem;
+        }
+
+        .forgot-password a {
+            color: #667eea;
+            font-size: 0.9rem;
+            text-decoration: none;
+        }
+
+        .forgot-password a:hover {
+            text-decoration: underline;
+        }
+
+        .auth-footer {
+            text-align: center;
+            padding: 1.5rem;
+            background-color: #f8f9fa;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .auth-footer p {
+            margin-bottom: 0;
+            color: #666;
+        }
+
+        .auth-footer a {
+            color: #667eea;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .auth-footer a:hover {
+            text-decoration: underline;
+        }
+
+        .error-message {
+            background-color: #fee2e2;
+            color: #991b1b;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner-border {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(102, 126, 234, 0.3);
+            border-radius: 50%;
+            border-top-color: #667eea;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .divider {
+            text-align: center;
+            margin: 1.5rem 0;
+            color: #999;
+            font-size: 0.9rem;
+        }
+
+        .social-login {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .social-btn {
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 0.5rem;
+            text-decoration: none;
+            color: #333;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .social-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        @media (max-width: 480px) {
+            .auth-card {
+                margin: 1rem;
+            }
+
+            .auth-header {
+                padding: 1.5rem 1rem;
+            }
+
+            .auth-header h1 {
+                font-size: 1.5rem;
+            }
+
+            .auth-body {
+                padding: 1.5rem 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>🛒 Keranjangku</h1>
+                <p>Masuk ke akun Anda</p>
+            </div>
+
+            <div class="auth-body">
+                <div class="error-message" id="errorMessage"></div>
+
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" class="form-control" id="email" name="email" 
+                               placeholder="nama@email.com" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" 
+                               placeholder="••••••••" required>
+                    </div>
+
+                    <div class="forgot-password">
+                        <a href="#">Lupa password?</a>
+                    </div>
+
+                    <button type="submit" class="btn btn-login btn-primary">
+                        <span class="login-text">Masuk</span>
+                        <span class="loading" id="loadingSpinner">
+                            <span class="spinner-border"></span>
+                        </span>
+                    </button>
+                </form>
+
+                <div class="divider">atau lanjutkan dengan</div>
+
+                <div class="social-login">
+                    <a href="#" class="social-btn">Google</a>
+                    <a href="#" class="social-btn">Facebook</a>
+                </div>
+            </div>
+
+            <div class="auth-footer">
+                <p>Belum punya akun? <a href="register.html">Daftar di sini</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="./js/utils.js"></script>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errorMessage = document.getElementById('errorMessage');
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            const loginText = document.querySelector('.login-text');
+
+            // Clear error
+            errorMessage.classList.remove('show');
+
+            // Show loading
+            loadingSpinner.classList.add('show');
+            loginText.style.display = 'none';
+
+            try {
+                const response = await API.login(email, password);
+
+                if (!response.status) {
+                    errorMessage.textContent = response.message;
+                    errorMessage.classList.add('show');
+                    loadingSpinner.classList.remove('show');
+                    loginText.style.display = 'inline';
+                    return;
+                }
+
+                // Save user to localStorage
+                Storage.setUser(response.data);
+
+                // Show success notification
+                Notification.success('Login berhasil! Mengarahkan...', 2000);
+
+                // Redirect berdasarkan role
+                setTimeout(() => {
+                    const role = response.data.role;
+                    const SITE_ROOT = (() => {
+                        const m = window.location.pathname.match(/^\/([^\/]+)\//);
+                        return m ? `/${m[1]}` : '';
+                    })();
+                    
+                    if (role === 'admin') {
+                        window.location.href = `${SITE_ROOT}/admin/dashboard.html`;
+                    } else if (role === 'kasir') {
+                        window.location.href = `${SITE_ROOT}/admin/pos.html`;
+                    } else {
+                        window.location.href = `${SITE_ROOT}/public/dashboard.html`;
+                    }
+                }, 1500);
+            } catch (error) {
+                errorMessage.textContent = 'Terjadi kesalahan. Silakan coba lagi.';
+                errorMessage.classList.add('show');
+                loadingSpinner.classList.remove('show');
+                loginText.style.display = 'inline';
+            }
+        });
+
+        // Check if already logged in
+        if (Storage.isLoggedIn()) {
+            const user = Storage.getUser();
+            const role = user.role;
+            const SITE_ROOT = (() => {
+                const m = window.location.pathname.match(/^\/([^\/]+)\//);
+                return m ? `/${m[1]}` : '';
+            })();
+            
+            if (role === 'admin') {
+                window.location.href = `${SITE_ROOT}/admin/dashboard.html`;
+            } else if (role === 'kasir') {
+                window.location.href = `${SITE_ROOT}/admin/pos.html`;
+            } else {
+                window.location.href = `${SITE_ROOT}/public/dashboard.html`;
+            }
+        }
+    </script>
+</body>
+</html>

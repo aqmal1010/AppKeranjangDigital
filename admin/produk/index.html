@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Manajemen Produk - Keranjangku App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 flex">
+
+    <!-- Sidebar -->
+    <aside class="bg-white shadow-lg h-screen p-5 w-64 flex flex-col">
+        <div class="flex items-center gap-3 mb-8">
+            <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">K</div>
+            <h1 class="text-xl font-bold text-gray-800">Admin Panel</h1>
+        </div>
+
+        <nav class="flex-1 space-y-2">
+            <a href="../dashboard.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">📊 Dashboard</a>
+            <a href="index.html" class="block p-3 rounded-lg bg-blue-600 text-white font-semibold">📦 Produk</a>
+            <a href="../kategori/index.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">🗂 Kategori</a>
+            <a href="../pengguna/index.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">👥 Pengguna</a>
+            <a href="../pesanan/index.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">🧾 Pesanan</a>
+            <a href="../laporan/index.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">📈 Laporan</a>
+        </nav>
+
+        <button id="logoutBtn" class="w-full p-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold transition">🚪 Logout</button>
+    </aside>
+
+    <!-- Content -->
+    <main class="flex-1 p-8">
+
+        <!-- Header -->
+        <div class="mb-8">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2 class="text-3xl font-bold text-gray-800">Manajemen Produk</h2>
+                    <p class="text-gray-600 mt-1">Kelola semua produk di toko Anda</p>
+                </div>
+                <a href="tambah.html" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition">+ Tambah Produk</a>
+            </div>
+        </div>
+
+        <!-- Search Box -->
+        <div class="mb-6">
+            <input type="text" id="searchInput" placeholder="Cari produk..." class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:border-blue-600">
+        </div>
+
+        <!-- Table -->
+        <div class="bg-white rounded-xl shadow-md overflow-hidden">
+            <table class="w-full">
+                <thead class="bg-gray-200">
+                    <tr>
+                        <th class="p-4 text-left font-semibold text-gray-700">Gambar</th>
+                        <th class="p-4 text-left font-semibold text-gray-700">Nama Produk</th>
+                        <th class="p-4 text-left font-semibold text-gray-700">Kategori</th>
+                        <th class="p-4 text-left font-semibold text-gray-700">Harga</th>
+                        <th class="p-4 text-left font-semibold text-gray-700">Stok</th>
+                        <th class="p-4 text-center font-semibold text-gray-700">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="produkTable">
+                    <tr>
+                        <td colspan="6" class="p-4 text-center text-gray-500">Loading...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </main>
+
+    <script src="../../public/js/utils.js"></script>
+    <script>
+        const SITE_ROOT = (() => {
+            const m = window.location.pathname.match(/^\/([^\/]+)\//);
+            return m ? `/${m[1]}` : '';
+        })();
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Auth check
+            const user = Storage.getUser();
+            if (!user || user.role !== 'admin') {
+                window.location.href = `${SITE_ROOT}/public/login.html`;
+                return;
+            }
+
+            let allProduk = [];
+
+            async function loadProduk() {
+                try {
+                    const res = await fetch(`${SITE_ROOT}/api/produk`, { credentials: 'same-origin' });
+                    const data = await res.json();
+                    if (data.status && data.data) {
+                        allProduk = data.data;
+                        renderTable(allProduk);
+                    }
+                } catch (e) {
+                    console.error('Error loading produk:', e);
+                }
+            }
+
+            function renderTable(produk) {
+                const tbody = document.getElementById('produkTable');
+                if (!produk.length) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-500">Tidak ada produk</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = produk.map(p => `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="p-4">
+                            <img src="${SITE_ROOT}/public/img/${p.gambar || 'default.jpg'}" alt="${p.nama_produk}" class="h-12 w-12 rounded object-cover">
+                        </td>
+                        <td class="p-4 font-semibold">${p.nama_produk}</td>
+                        <td class="p-4">${p.id_kategori || '-'}</td>
+                        <td class="p-4">Rp ${(p.harga || 0).toLocaleString('id-ID')}</td>
+                        <td class="p-4">
+                            <span class="px-2 py-1 rounded text-sm font-semibold ${p.stok > 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                                ${p.stok || 0}
+                            </span>
+                        </td>
+                        <td class="p-4 text-center space-x-2">
+                            <a href="edit.html?id=${p.id_produk}" class="text-blue-600 hover:text-blue-800 font-semibold">Edit</a>
+                            <button onclick="deleteProduk(${p.id_produk})" class="text-red-600 hover:text-red-800 font-semibold">Hapus</button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            // Search functionality
+            document.getElementById('searchInput').addEventListener('keyup', (e) => {
+                const keyword = e.target.value.toLowerCase();
+                const filtered = allProduk.filter(p => 
+                    (p.nama_produk || '').toLowerCase().includes(keyword)
+                );
+                renderTable(filtered);
+            });
+
+            // Delete function
+            window.deleteProduk = async (id) => {
+                if (!confirm('Hapus produk ini?')) return;
+                try {
+                    const res = await fetch(`${SITE_ROOT}/api/produk/${id}`, {
+                        method: 'DELETE',
+                        credentials: 'same-origin'
+                    });
+                    const data = await res.json();
+                    if (data.status) {
+                        alert('Produk berhasil dihapus');
+                        loadProduk();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                } catch (e) {
+                    alert('Error: ' + e.message);
+                }
+            };
+
+            // Logout
+            document.getElementById('logoutBtn').addEventListener('click', async () => {
+                if (confirm('Apakah Anda yakin ingin logout?')) {
+                    try {
+                        await fetch(`${SITE_ROOT}/api/auth/logout`, { method: 'GET', credentials: 'same-origin' });
+                    } catch (e) {}
+                    try { localStorage.removeItem('user'); localStorage.removeItem('token'); } catch(e){}
+                    window.location.href = `${SITE_ROOT}/public/login.html`;
+                }
+            });
+
+            // Auto-refresh setiap 10 detik
+            await loadProduk();
+            setInterval(loadProduk, 10000);
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <title>Detail Pesanan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        .animate-fade {
+            animation: fade 0.4s ease-in-out;
+        }
+        @keyframes fade {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+
+<body class="dark:bg-gray-900 bg-gray-100 p-6">
+
+</div>
+<div class="max-w-4xl mx-auto bg-white dark:bg-gray-800 p-6 rounded-xl shadow-xl animate-fade" id="orderContainer">
+
+    <h1 class="text-3xl font-bold dark:text-white mb-4">Detail Pesanan</h1>
+
+    <div id="orderMeta" class="grid md:grid-cols-2 gap-4 mb-6">
+        <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+            <p class="text-gray-600 dark:text-gray-300">ID Pesanan</p>
+            <p id="orderId" class="text-xl font-bold dark:text-white">#-</p>
+        </div>
+
+        <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+            <p class="text-gray-600 dark:text-gray-300">Tanggal</p>
+            <p id="orderTanggal" class="text-xl font-bold dark:text-white">-</p>
+        </div>
+
+        <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+            <p class="text-gray-600 dark:text-gray-300">Kasir</p>
+            <p id="orderKasir" class="text-xl font-bold dark:text-white">-</p>
+        </div>
+
+        <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+            <p class="text-gray-600 dark:text-gray-300">Pelanggan</p>
+            <p id="orderPelanggan" class="text-xl font-bold dark:text-white">-</p>
+        </div>
+    </div>
+
+    <!-- Tabel Produk -->
+    <h2 class="text-xl font-semibold dark:text-white mb-2">Daftar Item</h2>
+
+    <div class="overflow-x-auto rounded-lg border dark:border-gray-700">
+        <table class="w-full text-left dark:text-gray-300">
+            <thead class="bg-gray-200 dark:bg-gray-700">
+                <tr>
+                    <th class="p-3">Produk</th>
+                    <th class="p-3">Qty</th>
+                    <th class="p-3">Harga</th>
+                    <th class="p-3">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody id="orderItems" class="bg-white dark:bg-gray-800">
+                <tr><td colspan="4" class="p-4 text-center text-gray-500">Memuat item pesanan...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Total -->
+    <div id="orderTotal" class="mt-6 bg-gray-100 dark:bg-gray-700 p-4 rounded-lg">
+        <p class="text-xl font-bold dark:text-white">Total: -</p>
+    </div>
+
+    <!-- Tombol -->
+    <div class="mt-6 flex gap-3">
+        <a href="index.html" class="px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-lg">Kembali</a>
+        <button id="printBtn" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Cetak Struk</button>
+    </div>
+
+    <script src="../../public/js/utils.js"></script>
+    <script>
+        (async () => {
+            const params = new URLSearchParams(window.location.search);
+            const id = params.get('id');
+            const user = Storage.getUser();
+            const container = document.getElementById('orderContainer');
+            if (!user) {
+                window.location.href = `${API.SITE_ROOT}/public/login.html`;
+                return;
+            }
+            if (!id) {
+                container.innerHTML = '<p class="text-red-600">ID pesanan tidak ditemukan di URL.</p>';
+                return;
+            }
+
+            const res = await API.getPesananDetail(id);
+            if (!res || res.status === false) {
+                container.innerHTML = `<p class="text-red-600">Gagal memuat pesanan: ${res.message || 'Tidak diketahui'}</p>`;
+                return;
+            }
+
+            const p = res.data;
+            document.getElementById('orderId').textContent = `#${p.id_pesanan}`;
+            document.getElementById('orderTanggal').textContent = (p.tanggal_pesan ? Formatter.datetime(p.tanggal_pesan) : '-');
+            document.getElementById('orderKasir').textContent = p.nama_kasir || '-';
+            document.getElementById('orderPelanggan').textContent = p.nama_user || p.email || '-';
+            document.getElementById('orderTotal').innerHTML = `<p class="text-xl font-bold dark:text-white">Total: ${Formatter.currency(p.total || 0)}</p>`;
+
+            // Render items if provided by API
+            const itemsTbody = document.getElementById('orderItems');
+            itemsTbody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-gray-500">Tidak ada item pesanan</td></tr>';
+            if (p.items && Array.isArray(p.items) && p.items.length) {
+                itemsTbody.innerHTML = p.items.map(it => `
+                    <tr class="border-b dark:border-gray-700">
+                        <td class="p-3">${it.nama || it.nama_produk || 'Produk'}</td>
+                        <td class="p-3">${it.qty || it.jumlah || 1}</td>
+                        <td class="p-3">${Formatter.currency(it.harga || it.harga_satuan || 0)}</td>
+                        <td class="p-3">${Formatter.currency((it.harga || it.harga_satuan || 0) * (it.qty || it.jumlah || 1))}</td>
+                    </tr>
+                `).join('');
+            }
+
+            document.getElementById('printBtn').addEventListener('click', () => window.print());
+        })();
+    </script>
+</div>
+</body>
+</html>

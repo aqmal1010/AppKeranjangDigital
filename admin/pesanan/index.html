@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Manajemen Pesanan - Keranjangku App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 flex">
+    <aside class="bg-white shadow-lg h-screen p-5 w-64 flex flex-col">
+        <div class="flex items-center gap-3 mb-8">
+            <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">K</div>
+            <h1 class="text-xl font-bold text-gray-800">Admin Panel</h1>
+        </div>
+        <nav class="flex-1 space-y-2">
+            <a href="../dashboard.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">📊 Dashboard</a>
+            <a href="../produk/index.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">📦 Produk</a>
+            <a href="../kategori/index.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">🗂 Kategori</a>
+            <a href="../pengguna/index.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">👥 Pengguna</a>
+            <a href="index.html" class="block p-3 rounded-lg bg-blue-600 text-white font-semibold">🧾 Pesanan</a>
+            <a href="../laporan/index.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">📈 Laporan</a>
+        </nav>
+        <button id="logoutBtn" class="w-full p-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold transition">🚪 Logout</button>
+    </aside>
+    <main class="flex-1 p-8">
+        <div class="mb-8">
+            <h2 class="text-3xl font-bold text-gray-800">Manajemen Pesanan</h2>
+            <p class="text-gray-600 mt-1">Kelola semua pesanan pelanggan</p>
+        </div>
+        <div class="mb-6 flex gap-2 flex-wrap">
+            <button id="filterAll" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold">Semua</button>
+            <button id="filterMenunggu" class="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg font-semibold">Menunggu</button>
+            <button id="filterDiproses" class="px-4 py-2 bg-cyan-500 hover:bg-cyan-600 text-white rounded-lg font-semibold">Diproses</button>
+            <button id="filterSelesai" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold">Selesai</button>
+        </div>
+        <div class="bg-white rounded-xl shadow-md overflow-hidden">
+            <table class="w-full">
+                <thead class="bg-gray-200">
+                    <tr>
+                        <th class="p-4 text-left font-semibold text-gray-700">ID Pesanan</th>
+                        <th class="p-4 text-left font-semibold text-gray-700">Pelanggan</th>
+                        <th class="p-4 text-left font-semibold text-gray-700">Total</th>
+                        <th class="p-4 text-left font-semibold text-gray-700">Status</th>
+                        <th class="p-4 text-left font-semibold text-gray-700">Tanggal</th>
+                        <th class="p-4 text-center font-semibold text-gray-700">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="pesananTable">
+                    <tr><td colspan="6" class="p-4 text-center text-gray-500">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+    <script src="../../public/js/utils.js"></script>
+    <script>
+        const SITE_ROOT = (() => { const m = window.location.pathname.match(/^\/([^\/]+)\//); return m ? `/${m[1]}` : ''; })();
+        let allPesanan = [], currentFilter = 'all';
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = Storage.getUser();
+            if (!user || user.role !== 'admin') { window.location.href = `${SITE_ROOT}/public/login.html`; return; }
+            async function loadPesanan() {
+                try {
+                    const res = await fetch(`${SITE_ROOT}/api/pesanan`, { credentials: 'same-origin' });
+                    const data = await res.json();
+                    if (data.status && data.data) { allPesanan = data.data; applyFilter(currentFilter); }
+                } catch (e) { console.error('Error:', e); }
+            }
+            function applyFilter(filter) {
+                currentFilter = filter;
+                const filtered = filter === 'all' ? allPesanan : allPesanan.filter(p => p.status === filter);
+                renderTable(filtered);
+            }
+            function renderTable(pesanan) {
+                const tbody = document.getElementById('pesananTable');
+                if (!pesanan.length) { tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-500">Tidak ada pesanan</td></tr>'; return; }
+                tbody.innerHTML = pesanan.map(p => `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="p-4 font-semibold">#${p.id_pesanan}</td>
+                        <td class="p-4">${p.nama_user || 'Unknown'}</td>
+                        <td class="p-4 font-semibold">Rp ${(p.total || 0).toLocaleString('id-ID')}</td>
+                        <td class="p-4"><span class="px-2 py-1 rounded text-sm font-semibold ${p.status === 'Menunggu' ? 'bg-yellow-100 text-yellow-700' : p.status === 'Diproses' ? 'bg-cyan-100 text-cyan-700' : 'bg-green-100 text-green-700'}">${p.status}</span></td>
+                        <td class="p-4 text-sm">${new Date(p.tanggal_pesan).toLocaleDateString('id-ID')}</td>
+                        <td class="p-4 text-center"><a href="detail.html?id=${p.id_pesanan}" class="text-blue-600 hover:text-blue-800 font-semibold">Detail</a></td>
+                    </tr>
+                `).join('');
+            }
+            document.getElementById('filterAll').addEventListener('click', () => applyFilter('all'));
+            document.getElementById('filterMenunggu').addEventListener('click', () => applyFilter('Menunggu'));
+            document.getElementById('filterDiproses').addEventListener('click', () => applyFilter('Diproses'));
+            document.getElementById('filterSelesai').addEventListener('click', () => applyFilter('Selesai'));
+            document.getElementById('logoutBtn').addEventListener('click', async () => {
+                if (confirm('Apakah Anda yakin ingin logout?')) {
+                    try { await fetch(`${SITE_ROOT}/api/auth/logout`, { method: 'GET', credentials: 'same-origin' }); } catch (e) {}
+                    try { localStorage.removeItem('user'); localStorage.removeItem('token'); } catch(e){}
+                    window.location.href = `${SITE_ROOT}/public/login.html`;
+                }
+            });
+            await loadPesanan();
+            setInterval(loadPesanan, 10000);
+        });
+    </script>
+</body>
+</html>

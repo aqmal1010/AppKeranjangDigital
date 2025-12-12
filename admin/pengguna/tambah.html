@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>Tambah Pengguna</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 dark:bg-gray-900 p-6">
+
+<div class="max-w-xl mx-auto bg-white dark:bg-gray-800 p-6 rounded-xl shadow-xl animate-slideUp">
+
+    <h1 class="text-2xl font-bold dark:text-white mb-4">Tambah Pengguna</h1>
+
+    <form id="formTambah" class="space-y-4">
+
+        <div>
+            <label class="block text-gray-700 dark:text-gray-300 mb-2">Nama Lengkap</label>
+            <input id="nama" type="text" class="w-full px-4 py-2 rounded-lg border dark:border-gray-700 dark:bg-gray-900 dark:text-white" placeholder="Nama User">
+        </div>
+
+        <div>
+            <label class="block text-gray-700 dark:text-gray-300 mb-2">Email</label>
+            <input id="email" type="email" class="w-full px-4 py-2 rounded-lg border dark:border-gray-700 dark:bg-gray-900 dark:text-white" placeholder="email@example.com">
+        </div>
+
+        <div>
+            <label class="block text-gray-700 dark:text-gray-300 mb-2">Password</label>
+            <input id="password" type="password" class="w-full px-4 py-2 rounded-lg border dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+        </div>
+
+        <div>
+            <label class="block text-gray-700 dark:text-gray-300 mb-2">Role Pengguna</label>
+            <select id="role" class="w-full px-4 py-2 rounded-lg border dark:border-gray-700 dark:bg-gray-900 dark:text-white">
+                <option value="admin">Admin</option>
+                <option value="kasir">Kasir</option>
+                <option value="pelanggan">Pelanggan</option>
+            </select>
+        </div>
+
+        <button id="saveBtn" type="button" class="w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow">
+            Simpan
+        </button>
+    </form>
+
+<script src="../../public/js/utils.js"></script>
+<script>
+    const SITE_ROOT = (() => {
+        const m = window.location.pathname.match(/^\/([^\/]+)\//);
+        return m ? `/${m[1]}` : '';
+    })();
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const user = Storage.getUser();
+        if (!user || user.role !== 'admin') {
+            window.location.href = `${SITE_ROOT}/public/login.html`;
+            return;
+        }
+
+        document.getElementById('saveBtn').addEventListener('click', async () => {
+            const nama = document.getElementById('nama').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('role').value;
+            if (!nama || !email || !password) { alert('Semua field wajib diisi'); return; }
+
+            try {
+                const res = await fetch(`${SITE_ROOT}/api/pengguna`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ nama, email, password, role })
+                });
+                const data = await res.json().catch(() => null);
+                alert('Pengguna berhasil ditambahkan');
+                window.location.href = 'index.html';
+            } catch (e) {
+                console.error('Gagal menambah pengguna', e);
+                alert('Gagal menambah pengguna');
+            }
+        });
+    });
+</script>
+
+</div>
+
+</body>
+</html>

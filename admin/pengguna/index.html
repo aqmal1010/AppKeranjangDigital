@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>Manajemen Pengguna - Keranjangku App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+<body class="bg-gray-100 flex">
+
+    <!-- Sidebar -->
+    <aside class="bg-white shadow-lg h-screen p-5 w-64 flex flex-col">
+        <div class="flex items-center gap-3 mb-8">
+            <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">K</div>
+            <h1 class="text-xl font-bold text-gray-800">Admin Panel</h1>
+        </div>
+
+        <nav class="flex-1 space-y-2">
+            <a href="../dashboard.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">📊 Dashboard</a>
+            <a href="../produk/index.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">📦 Produk</a>
+            <a href="../kategori/index.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">🗂 Kategori</a>
+            <a href="index.html" class="block p-3 rounded-lg bg-blue-600 text-white font-semibold">👥 Pengguna</a>
+            <a href="../pesanan/index.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">🧾 Pesanan</a>
+            <a href="../laporan/index.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">📈 Laporan</a>
+    </nav>
+
+    <button id="logoutBtn" class="w-full p-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold transition">🚪 Logout</button>
+    </aside>
+
+    <!-- Content -->
+    <main class="flex-1 p-8">
+
+        <!-- Header -->
+        <div class="mb-8">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2 class="text-3xl font-bold text-gray-800">Manajemen Pengguna</h2>
+                    <p class="text-gray-600 mt-1">Kelola akun pengguna sistem</p>
+                </div>
+                <a href="tambah.html" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition">+ Tambah Pengguna</a>
+            </div>
+        </div>
+        <!-- Table -->
+        <div class="bg-white rounded-xl shadow-md overflow-hidden">
+            <table class="w-full">
+                <thead class="bg-gray-200">
+                    <tr>
+                        <th class="p-4 text-left font-semibold text-gray-700">ID</th>
+                        <th class="p-4 text-left font-semibold text-gray-700">Nama</th>
+                        <th class="p-4 text-left font-semibold text-gray-700">Email</th>
+                        <th class="p-4 text-left font-semibold text-gray-700">Role</th>
+                        <th class="p-4 text-center font-semibold text-gray-700">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="pengunaTable">
+                    <tr>
+                        <td colspan="5" class="p-4 text-center text-gray-500">Loading...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </main>
+    <script src="../../public/js/utils.js"></script>
+    <script>
+        const SITE_ROOT = (() => {
+            const m = window.location.pathname.match(/^\/([^\/]+)\//);
+            return m ? `/${m[1]}` : '';
+        })();
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = Storage.getUser();
+            if (!user || user.role !== 'admin') {
+                window.location.href = `${SITE_ROOT}/public/login.html`;
+                return;
+            }
+            async function loadPengguna() {
+                try {
+                    const res = await fetch(`${SITE_ROOT}/api/pengguna`, { credentials: 'same-origin' });
+                    const data = await res.json();
+                    const tbody = document.getElementById('pengunaTable');
+                    
+                    if (data.status && data.data && data.data.length > 0) {
+                        tbody.innerHTML = data.data.map(p => `
+                            <tr class="border-b hover:bg-gray-50">
+                                <td class="p-4">${p.id_user}</td>
+                                <td class="p-4 font-semibold">${p.nama}</td>
+                                <td class="p-4">${p.email}</td>
+                                <td class="p-4">
+                                    <span class="px-2 py-1 rounded text-sm font-semibold ${p.role === 'admin' ? 'bg-red-100 text-red-700' : p.role === 'kasir' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'}">
+                                        ${p.role}
+                                    </span>
+                                </td>
+                                <td class="p-4 text-center space-x-2">
+                                    <a href="edit.html?id=${p.id_user}" class="text-blue-600 hover:text-blue-800">Edit</a>
+                                    <button onclick="deletePengguna(${p.id_user})" class="text-red-600 hover:text-red-800">Hapus</button>
+                                </td>
+                            </tr>
+                        `).join('');
+                    } else {
+                        tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-gray-500">Tidak ada pengguna</td></tr>';
+                    }
+                } catch (e) {
+                    console.error('Error:', e);
+                }
+            }
+            window.deletePengguna = async (id) => {
+                if (!confirm('Hapus pengguna ini?')) return;
+                try {
+                    const res = await fetch(`${SITE_ROOT}/api/pengguna/${id}`, {
+                        method: 'DELETE',
+                        credentials: 'same-origin'
+                    });
+                    const data = await res.json();
+                    if (data.status) {
+                        alert('Pengguna berhasil dihapus');
+                        loadPengguna();
+                    }
+                } catch (e) {
+                    alert('Error: ' + e.message);
+                }
+            };
+            document.getElementById('logoutBtn').addEventListener('click', async () => {
+                if (confirm('Apakah Anda yakin ingin logout?')) {
+                    try {
+                        await fetch(`${SITE_ROOT}/api/auth/logout`, { method: 'GET', credentials: 'same-origin' });
+                    } catch (e) {}
+                    try { localStorage.removeItem('user'); localStorage.removeItem('token'); } catch(e){}
+                    window.location.href = `${SITE_ROOT}/public/login.html`;
+                }
+            });
+            await loadPengguna();
+            setInterval(loadPengguna, 10000);
+        });
+    </script>
+
+    </body>
+    </html>

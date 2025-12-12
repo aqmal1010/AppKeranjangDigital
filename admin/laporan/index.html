@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Laporan Penjualan - Keranjangku App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-100 flex">
+    <aside class="bg-white shadow-lg h-screen p-5 w-64 flex flex-col">
+        <div class="flex items-center gap-3 mb-8">
+            <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">K</div>
+            <h1 class="text-xl font-bold text-gray-800">Admin Panel</h1>
+        </div>
+        <nav class="flex-1 space-y-2">
+            <a href="../dashboard.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">📊 Dashboard</a>
+            <a href="../produk/index.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">📦 Produk</a>
+            <a href="../kategori/index.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">🗂 Kategori</a>
+            <a href="../pengguna/index.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">👥 Pengguna</a>
+            <a href="../pesanan/index.html" class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">🧾 Pesanan</a>
+            <a href="index.html" class="block p-3 rounded-lg bg-blue-600 text-white font-semibold">📈 Laporan</a>
+        </nav>
+        <button id="logoutBtn" class="w-full p-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold transition">🚪 Logout</button>
+    </aside>
+    <main class="flex-1 p-8">
+        <div class="mb-8">
+            <h2 class="text-3xl font-bold text-gray-800">Laporan Penjualan</h2>
+            <p class="text-gray-600 mt-1">Analisa penjualan 6 bulan terakhir</p>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-blue-600">
+                <h3 class="text-sm font-semibold text-gray-600 mb-2">Total Penjualan</h3>
+                <p class="text-3xl font-bold text-gray-800" id="totalPenjualan">Rp 0</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-green-600">
+                <h3 class="text-sm font-semibold text-gray-600 mb-2">Total Pesanan</h3>
+                <p class="text-3xl font-bold text-gray-800" id="totalPesanan">0</p>
+            </div>
+        </div>
+        <div class="mt-6 bg-white p-6 rounded-xl shadow-md">
+            <h3 class="text-lg font-bold mb-4 text-gray-800">Grafik Penjualan 6 Bulan</h3>
+            <canvas id="chartPenjualan" height="80"></canvas>
+        </div>
+    </main>
+    <script src="../../public/js/utils.js"></script>
+    <script>
+        let chart = null;
+
+        async function renderLaporan() {
+            try {
+                const resp = await API.getPesanans();
+                if (!resp || resp.status === false) throw new Error(resp.message || 'Gagal memuat data');
+
+                const orders = resp.data || [];
+
+                // Totals
+                const totalPenjualan = orders.reduce((s, o) => s + Number(o.total || 0), 0);
+                document.getElementById('totalPenjualan').innerText = Formatter.currency(totalPenjualan);
+                document.getElementById('totalPesanan').innerText = orders.length;
+
+                // Prepare last 6 months buckets
+                const monthsMap = new Map();
+                const now = new Date();
+                for (let i = 5; i >= 0; i--) {
+                    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                    const key = `${d.getFullYear()}-${('0'+(d.getMonth()+1)).slice(-2)}`;
+                    monthsMap.set(key, { label: d.toLocaleString('id-ID', { month: 'short', year: '2-digit' }), total: 0 });
+                }
+                orders.forEach(o => {
+                    const d = new Date(o.tanggal_pesan || o.created_at || null);
+                    if (isNaN(d)) return;
+                    const key = `${d.getFullYear()}-${('0'+(d.getMonth()+1)).slice(-2)}`;
+                    if (monthsMap.has(key)) monthsMap.get(key).total += Number(o.total || 0);
+                });
+
+                const labels = Array.from(monthsMap.values()).map(x => x.label);
+                const data = Array.from(monthsMap.values()).map(x => x.total);
+
+                // Chart
+                if (chart) chart.destroy();
+                chart = new Chart(document.getElementById('chartPenjualan'), {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [{
+                            label: 'Penjualan (Rp)',
+                            data,
+                            fill: true,
+                            backgroundColor: 'rgba(59,130,246,0.15)',
+                            borderColor: '#3b82f6',
+                            tension: 0.3,
+                            pointRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true, ticks: { callback: (v) => Formatter.currency(v) } } }
+                    }
+                });
+
+                // Recent orders (last 5)
+                const recent = orders.slice(0, 5);
+                const recentHtml = recent.length ? `
+                    <div class="mt-6 bg-white p-4 rounded-xl shadow-md">
+                        <h4 class="font-semibold mb-3">Pesanan Terbaru</h4>
+                        <table class="w-full text-sm">
+                            <thead class="text-left text-gray-500 text-xs">
+                                <tr><th>ID</th><th>Pelanggan</th><th>Total</th><th>Status</th><th>Tanggal</th></tr>
+                            </thead>
+                            <tbody>
+                                ${recent.map(o => `
+                                    <tr class="border-t py-2">
+                                        <td class="py-2">#${o.id_pesanan}</td>
+                                        <td class="py-2">${o.nama_user || o.email || '-'}</td>
+                                        <td class="py-2">${Formatter.currency(o.total || 0)}</td>
+                                        <td class="py-2">${o.status || '-'}</td>
+                                        <td class="py-2">${Formatter.date(o.tanggal_pesan || o.created_at || '')}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                ` : '<p class="text-gray-500 mt-4">Belum ada pesanan.</p>';
+
+                // attach recent below chart
+                const chartCard = document.querySelector('#chartPenjualan').closest('div');
+                const existingRecent = document.getElementById('recentOrdersBlock');
+                if (existingRecent) existingRecent.remove();
+                const wrapper = document.createElement('div');
+                wrapper.id = 'recentOrdersBlock';
+                wrapper.innerHTML = recentHtml;
+                chartCard.parentNode.insertBefore(wrapper, chartCard.nextSibling);
+
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = Storage.getUser();
+            if (!user || user.role !== 'admin') { window.location.href = `${API.SITE_ROOT}/public/login.html`; return; }
+
+            document.getElementById('logoutBtn').addEventListener('click', async () => {
+                if (confirm('Apakah Anda yakin ingin logout?')) {
+                    try { await API.logout(); } catch (e) {}
+                    Storage.removeUser(); Storage.removeToken();
+                    window.location.href = `${API.SITE_ROOT}/public/login.html`;
+                }
+            });
+
+            await renderLaporan();
+            setInterval(renderLaporan, 10000);
+        });
+    </script>
+</body>
+</html>

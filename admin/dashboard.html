@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard Admin - Keranjangku App</title>
+
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="bg-gray-100 flex">
+
+    <!-- Sidebar -->
+    <aside class="bg-white shadow-lg h-screen p-5 w-64 flex flex-col">
+
+        <div class="flex items-center gap-3 mb-8">
+            <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">
+                K
+            </div>
+            <h1 class="text-xl font-bold text-gray-800">Admin Panel</h1>
+        </div>
+
+        <nav class="flex-1 space-y-2">
+            <a href="dashboard.html"
+                class="block p-3 rounded-lg bg-blue-600 text-white font-semibold">
+                📊 Dashboard
+            </a>
+
+            <a href="./produk/index.html"
+                class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">
+                📦 Produk
+            </a>
+
+            <a href="./kategori/index.html"
+                class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">
+                🗂 Kategori
+            </a>
+
+            <a href="./pengguna/index.html"
+                class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">
+                👥 Pengguna
+            </a>
+
+            <a href="./pesanan/index.html"
+                class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">
+                🧾 Pesanan
+            </a>
+
+            <a href="./laporan/index.html"
+                class="block p-3 rounded-lg hover:bg-gray-200 text-gray-700 transition">
+                📈 Laporan
+            </a>
+        </nav>
+
+        <button id="logoutBtn" class="w-full p-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold transition">
+            🚪 Logout
+        </button>
+    </aside>
+
+    <!-- Content -->
+    <main class="flex-1 p-8">
+
+        <!-- Topbar -->
+        <div class="mb-8">
+            <h2 class="text-3xl font-bold text-gray-800">Dashboard</h2>
+            <p class="text-gray-600 mt-1">Selamat datang di Admin Panel Keranjangku</p>
+        </div>
+
+        <!-- Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+
+            <div class="p-6 bg-white rounded-xl shadow-md border-l-4 border-blue-600">
+                <h3 class="text-gray-600 text-sm font-semibold">Total Produk</h3>
+                <p class="text-3xl font-bold mt-2 text-gray-800" id="total_produk">0</p>
+            </div>
+
+            <div class="p-6 bg-white rounded-xl shadow-md border-l-4 border-green-600">
+                <h3 class="text-gray-600 text-sm font-semibold">Kategori</h3>
+                <p class="text-3xl font-bold mt-2 text-gray-800" id="total_kategori">0</p>
+            </div>
+
+            <div class="p-6 bg-white rounded-xl shadow-md border-l-4 border-purple-600">
+                <h3 class="text-gray-600 text-sm font-semibold">Pengguna</h3>
+                <p class="text-3xl font-bold mt-2 text-gray-800" id="total_pengguna">0</p>
+            </div>
+
+            <div class="p-6 bg-white rounded-xl shadow-md border-l-4 border-orange-600">
+                <h3 class="text-gray-600 text-sm font-semibold">Pesanan</h3>
+                <p class="text-3xl font-bold mt-2 text-gray-800" id="total_transaksi">0</p>
+            </div>
+
+        </div>
+
+        <!-- Chart -->
+        <div class="bg-white p-6 rounded-xl shadow-md">
+            <h3 class="text-lg font-bold mb-4 text-gray-800">Grafik Penjualan 6 Bulan Terakhir</h3>
+            <canvas id="chartPenjualan" height="80"></canvas>
+        </div>
+
+    </main>
+
+    <script src="../public/js/utils.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", async () => {
+            const user = Storage.getUser();
+            if (!user || user.role !== 'admin') { window.location.href = `${API.SITE_ROOT}/public/login.html`; return; }
+
+            let chart = null;
+
+            async function loadDashboardData() {
+                try {
+                    const [prodRes, catRes, usersRes, pesananRes] = await Promise.all([
+                        API.getProduk(),
+                        API.getKategoris(),
+                        API.getPenggunas(),
+                        API.getPesanans()
+                    ]);
+
+                    const total_produk = prodRes.status && prodRes.data ? prodRes.data.length : 0;
+                    const total_kategori = catRes.status && catRes.data ? catRes.data.length : 0;
+                    const total_pengguna = usersRes.status && usersRes.data ? usersRes.data.length : 0;
+                    const total_transaksi = pesananRes.status && pesananRes.data ? pesananRes.data.length : 0;
+
+                    document.getElementById("total_produk").innerText = Formatter.number(total_produk);
+                    document.getElementById("total_kategori").innerText = Formatter.number(total_kategori);
+                    document.getElementById("total_pengguna").innerText = Formatter.number(total_pengguna);
+                    document.getElementById("total_transaksi").innerText = Formatter.number(total_transaksi);
+
+                    const orders = (pesananRes.status && pesananRes.data) ? pesananRes.data : [];
+                    const monthsMap = new Map();
+                    const now = new Date();
+                    for (let i = 5; i >= 0; i--) {
+                        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                        const key = `${d.getFullYear()}-${('0'+(d.getMonth()+1)).slice(-2)}`;
+                        monthsMap.set(key, { label: d.toLocaleString('id-ID', { month: 'short', year: '2-digit' }), total: 0 });
+                    }
+
+                    orders.forEach(o => {
+                        const dateStr = o.tanggal_pesan || o.created_at || o.tanggal || '';
+                        if (!dateStr) return;
+                        const d = new Date(dateStr);
+                        if (isNaN(d)) return;
+                        const key = `${d.getFullYear()}-${('0'+(d.getMonth()+1)).slice(-2)}`;
+                        if (monthsMap.has(key)) {
+                            monthsMap.get(key).total += Number(o.total || 0);
+                        }
+                    });
+
+                    const bulan = Array.from(monthsMap.values()).map(x => x.label);
+                    const penjualan = Array.from(monthsMap.values()).map(x => x.total);
+
+                    if (chart) chart.destroy();
+                    chart = new Chart(document.getElementById("chartPenjualan"), {
+                        type: "line",
+                        data: {
+                            labels: bulan,
+                            datasets: [{
+                                label: "Penjualan (Rp)",
+                                data: penjualan,
+                                borderWidth: 3,
+                                borderColor: '#3b82f6',
+                                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                fill: true,
+                                tension: 0.4,
+                                pointRadius: 5,
+                                pointBackgroundColor: '#3b82f6',
+                                pointHoverRadius: 7
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            plugins: { legend: { display: true, position: 'top' } },
+                            scales: { y: { beginAtZero: true, ticks: { callback: (value) => Formatter.currency(value) } } }
+                        }
+                    });
+
+                } catch (e) {
+                    console.error('Error loading dashboard data:', e);
+                }
+            }
+
+            // Load data on page load
+            await loadDashboardData();
+
+            // Logout button handler
+            document.getElementById('logoutBtn').addEventListener('click', async () => {
+                if (confirm('Apakah Anda yakin ingin logout?')) {
+                    try { await API.logout(); } catch (e) { console.error('Logout API error:', e); }
+                    Storage.removeUser(); Storage.removeToken();
+                    window.location.href = `${API.SITE_ROOT}/public/login.html`;
+                }
+            });
+
+            // Auto-refresh data setiap 10 detik
+            setInterval(loadDashboardData, 10000);
+        });
+    </script>
+
+</body>
+</html>
